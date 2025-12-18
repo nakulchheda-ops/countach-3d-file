@@ -1,0 +1,78 @@
+import cadquery as cq
+
+# ==============================
+# PARAMETERS (1:24 SCALE)
+# ==============================
+scale = 24
+
+REAL_LENGTH = 4500  # mm (concept supercar)
+REAL_WIDTH  = 2000
+REAL_HEIGHT = 1100
+
+L = REAL_LENGTH / scale
+W = REAL_WIDTH / scale
+H = REAL_HEIGHT / scale
+
+WALL = 2.2          # durable toy shell
+FILLET = 1.2        # print-friendly edges
+
+WHEEL_RADIUS = 12
+WHEEL_WIDTH  = 6
+
+# ==============================
+# MAIN BODY
+# ==============================
+body = (
+    cq.Workplane("XY")
+    .rect(L, W)
+    .workplane(offset=H)
+    .rect(L * 0.82, W * 0.78)
+    .loft(combine=True)
+    .faces("|Z")
+    .edges("|X or |Y")
+    .fillet(FILLET)
+)
+
+# Hollow shell
+body = body.faces(">Z").shell(-WALL)
+
+# ==============================
+# WHEEL BULGES (FUSED)
+# ==============================
+wheel_positions = [
+    ( L*0.27,  W/2),
+    ( L*0.27, -W/2),
+    (-L*0.27,  W/2),
+    (-L*0.27, -W/2),
+]
+
+for x, y in wheel_positions:
+    wheel = (
+        cq.Workplane("YZ")
+        .center(y, x)
+        .circle(WHEEL_RADIUS)
+        .extrude(WHEEL_WIDTH)
+        .faces(">X")
+        .fillet(0.8)
+    )
+    body = body.union(wheel)
+
+# ==============================
+# REAR SPOILER
+# ==============================
+spoiler = (
+    cq.Workplane("XY")
+    .center(-L*0.42, 0)
+    .rect(W*0.55, 6)
+    .extrude(6)
+    .edges("|Z")
+    .fillet(0.8)
+)
+
+body = body.union(spoiler)
+
+# ==============================
+# FINAL EXPORT
+# ==============================
+cq.exporters.export(body, 'concept_car_1_24.step')
+cq.exporters.export(body, 'concept_car_1_24.stl')
